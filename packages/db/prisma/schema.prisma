@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RunStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  githubUserId String   @unique
+  githubLogin  String
+  createdAt    DateTime @default(now())
+
+  repositoryConnections RepositoryConnection[]
+}
+
+model RepositoryConnection {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  githubRepoId   String
+  installationId String
+  owner          String
+  name           String
+  createdAt      DateTime @default(now())
+
+  user  User   @relation(fields: [userId], references: [id])
+  chats Chat[]
+
+  @@unique([userId, githubRepoId])
+}
+
+model Chat {
+  id                     String   @id @default(uuid()) @db.Uuid
+  repositoryConnectionId String   @db.Uuid
+  title                  String   @default("New chat")
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  baseBranch             String
+
+  repositoryConnection RepositoryConnection @relation(fields: [repositoryConnectionId], references: [id])
+  runs                 Run[]
+
+  @@index([repositoryConnectionId])
+}
+
+model Run {
+  id              String    @id @default(uuid()) @db.Uuid
+  chatId          String    @db.Uuid
+  prompt          String    @db.Text
+  status          RunStatus @default(QUEUED)
+  progressMessage String?
+  assistantReply  String?   @db.Text
+  diff            String?   @db.Text
+  branchName      String?
+  prNumber        Int?
+  prUrl           String?
+  errorMessage    String?   @db.Text
+  createdAt       DateTime  @default(now())
+  finishedAt      DateTime?
+  startCommitSha  String?
+  chat Chat @relation(fields: [chatId], references: [id])
+
+  @@index([chatId, createdAt, id])
+  @@index([status, createdAt])
+}
