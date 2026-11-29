@@ -33,6 +33,14 @@ The API, worker, and proxy use `cloud-agent-production`. Only Caddy publishes po
 
 GitHub Actions currently verifies code and builds images. Before a manual release, run `node scripts/verify-release.mjs FULL_COMMIT_SHA` from a shell authenticated to GitHub CLI. It accepts only the current remote `main` commit with a successful push-triggered CI run and all four expected jobs. Use that exact revision for the API, worker, and frontend. Recheck immediately before the release if other changes may have reached `main`. The EC2 container replacement and Vercel upload remain manual. A protected production environment and a network path from the release runner to EC2 are still needed for unattended deployments.
 
+### Continuous deployment prerequisites
+
+- Keep the repository private and configure a protected GitHub `production` environment that restricts deployment to `main`. Confirm the GitHub plan supports the required protections before activating it. Keep deployment credentials scoped to that environment.
+- Use AWS Systems Manager for the release runner's connection to EC2. This preserves the current SSH source restriction. The instance has an active SSM Agent and responds to the IAM instance-profile metadata check. Verify that Systems Manager lists it as online, then configure a narrowly scoped GitHub OIDC role and confirm the runner can connect only to this instance.
+- Keep the existing CLI-based Vercel release path and verify that the Vercel project has no competing Git deployment trigger. Enable the automated path only after one protected release has successfully completed migration, EC2 health checks, and the public Vercel smoke checks.
+
+References: [GitHub environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments), [AWS Systems Manager instance profiles](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-getting-started-instance-profile.html).
+
 ### Oracle Cloud Always Free
 
 Use an Always Free-eligible Ubuntu VM in the tenancy's home region with a stable public address and a hostname pointing to it. Install Docker Engine and its Compose plugin. Allow inbound TCP 80 and 443 for certificate issuance and HTTPS. Restrict SSH to the administrator's source address. The API and worker ports stay on the Docker network, and Caddy forwards only health and browser API paths.

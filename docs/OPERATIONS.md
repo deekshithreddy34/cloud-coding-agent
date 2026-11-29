@@ -6,6 +6,8 @@ For deployments with a same-origin frontend proxy, run `node scripts/smoke-produ
 
 Monitor queue age, stuck running jobs, worker claim failures, provider rate limits and cleanup failures, database readiness and API error rates.
 
+The [Production smoke workflow](../.github/workflows/production-smoke.yml) probes the public API, Neon readiness, frontend, and OAuth redirect every four hours once it is on the default branch. It uses anonymous requests and three bounded attempts to allow for transient readiness failures. It does not run the coding agent or require any provider credentials. Configure failed-run notifications under the GitHub account's notification settings. Scheduled checks consume the repository's GitHub Actions allowance.
+
 On EC2, inspect service status with `sudo docker ps --filter name=cloud-coding`. Use `sudo docker logs --tail 100 cloud-coding-backend`, `cloud-coding-worker`, or `cloud-coding-proxy` for the relevant container. Docker starts at boot. The containers use `unless-stopped`, and the worker has a 20-minute stop timeout to let an active job drain.
 
 If release health regresses, stop new worker claims and let the current job finish if possible. On EC2, replace the API and worker with the last verified compatible image tags and corresponding verified runtime settings. Select the last compatible production deployment in Vercel and run the public smoke checks. Confirm the restored binaries can use the current Neon schema. Restore data only after verifying backups and obtaining approval for destructive changes.

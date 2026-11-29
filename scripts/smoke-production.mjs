@@ -15,8 +15,8 @@ if (!api || !frontend) {
 const apiOrigin = httpsOrigin(api, 'API_ORIGIN');
 const frontendOrigin = httpsOrigin(frontend, 'FRONTEND_ORIGIN');
 
-function request(url) {
-  return fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(20_000) });
+function request(url, method = 'GET') {
+  return fetch(url, { method, redirect: 'manual', signal: AbortSignal.timeout(20_000) });
 }
 
 async function checkHealth(path) {
@@ -27,6 +27,10 @@ async function checkHealth(path) {
 }
 
 await Promise.all(['/health', '/ready'].map(checkHealth));
+
+const internal = await request(apiOrigin + '/internal/runs/claim', 'POST');
+assert.equal(internal.status, 404, 'Worker claim endpoint must be hidden on the public proxy');
+console.log('Public proxy hides the worker claim endpoint');
 
 const page = await request(frontendOrigin + '/');
 assert.equal(page.status, 200, 'Frontend HTTP status');
