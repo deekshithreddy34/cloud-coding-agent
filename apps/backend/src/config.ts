@@ -5,7 +5,8 @@ const origin = z.string().url().refine((value) => {
   return ['http:', 'https:'].includes(url.protocol) && url.origin === value;
 }, 'Use an HTTP(S) origin without a trailing slash');
 
-export const config = z.object({
+const parsed = z.object({
+  DATABASE_URL: z.url().regex(/^postgres(?:ql)?:\/\//),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   BACKEND_ORIGIN: origin,
@@ -15,6 +16,13 @@ export const config = z.object({
   GITHUB_CLIENT_SECRET: z.string().min(1),
   SESSION_KEY_HEX: z.string().regex(/^[a-fA-F0-9]{64}$/),
   WORKER_API_KEY: z.string().min(32),
-}).parse(process.env);
+}).safeParse(process.env);
+
+if (!parsed.success) {
+  const fields = parsed.error.issues.map((issue) => issue.path.join('.'));
+  throw new Error('Invalid backend configuration: ' + fields.join(', '));
+}
+
+export const config = parsed.data;
 
 export const githubCallback = config.BACKEND_ORIGIN + '/api/auth/github/callback';

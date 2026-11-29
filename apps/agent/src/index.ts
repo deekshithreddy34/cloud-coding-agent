@@ -8,7 +8,7 @@ import { createBackend, isWorkerAuthError, type Job, type Outcome } from './back
 import { createGitHub, type PullRequest } from './github.js';
 import { capturePatch, cloneBranch, pushPatch } from './workspace.js';
 
-const config = z.object({
+const parsed = z.object({
   BACKEND_ORIGIN: z.url().refine((value) => {
     const url = new URL(value);
     return ['http:', 'https:'].includes(url.protocol) && url.origin === value;
@@ -18,14 +18,25 @@ const config = z.object({
   OPENROUTER_MODEL: z.string().min(1).default('google/gemini-3-flash-preview'),
   E2B_API_KEY: z.string().min(1),
   GITHUB_APP_ID: z.string().regex(/^[1-9]\d*$/),
-  GITHUB_APP_PRIVATE_KEY_PATH: z.string().min(1),
-}).parse(process.env);
+  GITHUB_APP_PRIVATE_KEY_PATH: z.string().optional(),
+  GITHUB_APP_PRIVATE_KEY: z.string().optional(),
+}).refine((env) => Boolean(env.GITHUB_APP_PRIVATE_KEY || env.GITHUB_APP_PRIVATE_KEY_PATH), {
+  path: ['GITHUB_APP_PRIVATE_KEY'],
+}).safeParse(process.env);
 
+if (!parsed.success) {
+  const fields = parsed.error.issues.map((issue) => issue.path.join('.'));
+  throw new Error('Invalid worker configuration: ' + fields.join(', '));
+}
+
+const config = parsed.data;
+const privateKey = config.GITHUB_APP_PRIVATE_KEY || await readFile(
+  config.GITHUB_APP_PRIVATE_KEY_PATH!, 'utf8',
+).catch(() => {
+  throw new Error('Could not read GitHub App private key file');
+});
 const backend = createBackend(config.BACKEND_ORIGIN, config.WORKER_API_KEY);
-const github = createGitHub(
-  config.GITHUB_APP_ID,
-  await readFile(config.GITHUB_APP_PRIVATE_KEY_PATH, 'utf8'),
-);
+const github = createGitHub(config.GITHUB_APP_ID, privateKey);
 const openrouter = new OpenRouter({ apiKey: config.OPENROUTER_API_KEY });
 const sandboxOptions = { apiKey: config.E2B_API_KEY, timeoutMs: 15 * 60_000 };
 
@@ -166,7 +177,7 @@ async function run(job: Job) {
         stage: failureMessage,
         model: config.OPENROUTER_MODEL,
         name: error instanceof Error ? error.name : 'UnknownError',
-        message: error instanceof Error ? error.message : String(error),
+
       });
 
       outcome.errorMessage = failureMessage;

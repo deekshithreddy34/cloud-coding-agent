@@ -28,6 +28,6 @@ export const handleError: ErrorRequestHandler = (error, _req, res, next) => {
     res.status(400).json({ error: 'Invalid JSON' });
     return;
   }
-  console.error('Unhandled backend error:', error?.message ?? error);
+  console.error('Unhandled backend error:', error instanceof Error ? error.name : 'UnknownError');
   res.status(500).json({ error: 'Internal server error' });
 };

@@ -1,6 +1,7 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
+import prisma from '@repo/db';
 import { api } from './api.js';
 import { auth } from './auth.js';
 import { config } from './config.js';
@@ -15,6 +16,17 @@ app.use((_req, res, next) => {
 });
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
+app.get('/ready', async (_req, res) => {
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SET LOCAL statement_timeout = 1000`;
+      await tx.$queryRaw`SELECT 1`;
+    }, { maxWait: 500, timeout: 2000 });
+    res.json({ ok: true });
+  } catch {
+    res.status(503).json({ ok: false });
+  }
+});
 app.use('/internal', express.json({ limit: '5mb' }), worker);
 app.use('/api', cors({ origin: config.FRONTEND_ORIGIN, credentials: true }));
 app.use('/api', (req, _res, next) => {
