@@ -20,4 +20,6 @@ node node_modules/prisma/build/index.js migrate deploy --schema packages/db/pris
 bun test apps/backend/integration
 ```
 
-GitHub Actions creates an isolated PostgreSQL service for the integration suite. Browser E2E, successful live GitHub OAuth, and live sandbox and PR publishing are outside the current test coverage.
+GitHub Actions creates an isolated PostgreSQL service for the integration suite.
+
+From `apps/web`, install Chromium with `bun x playwright install chromium`, then run `bun run test:e2e`. These browser tests cover repository selection, prompt submission, run progress and completion, and retry after a rejected submission. Playwright intercepts API requests in the browser. Successful live GitHub OAuth, sandbox execution, and PR publishing still need live verification.

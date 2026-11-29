@@ -9,6 +9,8 @@
 **/.vercel
 **/*.tsbuildinfo
 **/coverage
+**/playwright-report
+**/test-results
 .reconstruction
 plans
 deployment-plans

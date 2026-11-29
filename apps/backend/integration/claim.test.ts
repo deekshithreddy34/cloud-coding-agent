@@ -29,8 +29,7 @@ beforeAll(async () => {
   prisma = (await import('@repo/db')).default;
   const { app } = await import('../src/app.js');
   await new Promise<void>((resolve, reject) => {
-    server = app.listen(0, '127.0.0.1', resolve);
-    server.once('error', reject);
+    server = app.listen(0, '127.0.0.1', (error) => error ? reject(error) : resolve());
   });
   origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
 });
