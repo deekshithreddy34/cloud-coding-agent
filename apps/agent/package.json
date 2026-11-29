@@ -1,0 +1,19 @@
+{
+  "name": "@repo/agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun src/index.ts",
+    "start": "bun src/index.ts",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@openrouter/sdk": "1.5.144",
+    "e2b": "2.66.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "22",
+    "typescript": "^5.9.0"
+  }
+}
