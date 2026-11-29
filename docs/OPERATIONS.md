@@ -10,7 +10,7 @@ On EC2, inspect service status with `sudo docker ps --filter name=cloud-coding`.
 
 If release health regresses, stop new worker claims and let the current job finish if possible. On EC2, replace the API and worker with the last verified compatible image tags and corresponding verified runtime settings. Select the last compatible production deployment in Vercel and run the public smoke checks. Confirm the restored binaries can use the current Neon schema. Restore data only after verifying backups and obtaining approval for destructive changes.
 
-The live read-only run `6adec90e-a4ec-4433-ba5c-4911d236d274` completed after GitHub sign-in, checkout, and model execution. The dedicated repository for testing a code edit and PR publication is `deekshithreddy34/test_repo`.
+The live read-only run `6adec90e-a4ec-4433-ba5c-4911d236d274` completed after GitHub sign-in, checkout, and model execution. The dedicated write run `1fd5e354-4084-4280-8a4e-3b69712288ab` also completed. GitHub showed exactly one pull request, authored by the GitHub App and targeting `main`. Its entire diff was one added line in `README.md`. [Live test pull request](https://github.com/deekshithreddy34/test_repo/pull/1)
 
 A local Docker rollback rehearsal used a disposable database with both migrations applied. The known-good API returned readiness HTTP 200, a candidate with an invalid port exited with code 1, and restarting the known-good container again returned readiness HTTP 200. The rehearsal used fixture credentials and did not touch EC2, Vercel, or Neon.
 
