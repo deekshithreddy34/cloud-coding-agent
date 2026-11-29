@@ -17,6 +17,22 @@ docker compose -p cloud-agent-local down
 
 ## Production prerequisites
 
+### Active deployment on Amazon EC2
+
+The live release was deployed manually from revision `ef8dee00d3132402ef2eda1362eae5cf37f00e4b`, which [passed CI](https://github.com/deekshithreddy34/cloud-coding-agent/actions/runs/46263787934). The API image and worker image were built on Amazon Linux 2023. The [Vercel production frontend](https://cloud-coding-agent-theta.vercel.app) was uploaded as static build output and routes `/api/:path*` to `https://32.236.47.14/api/:path*`. A slash as the frontend build value of `VITE_API_ORIGIN` selects same-origin requests. The GitHub App's production callback is the Vercel origin plus `/api/auth/github/callback`.
+
+| Component | Runtime configuration |
+| --- | --- |
+| API | `cloud-coding-backend:ef8dee0`, Docker network alias `backend`, runtime file `~/deployment-secrets/backend.next.env`. Use the Vercel origin for both `BACKEND_ORIGIN` and `FRONTEND_ORIGIN`. |
+| Worker | `cloud-coding-worker:ef8dee0`, runtime file `~/deployment-secrets/worker.free-model.env`, `BACKEND_ORIGIN=http://backend:4000`, model `nvidia/nemotron-3-ultra-550b-a55b:free`. |
+| GitHub App key | `~/deployment-secrets/github-app.pem`, mounted read-only as `/run/secrets/github-app.pem` in the worker. |
+| Reverse proxy | `caddy:2.10.2-alpine`, [EC2 Caddyfile](../deploy/ec2/Caddyfile), IP-address certificate renewed by Caddy. The EC2 security group permits TCP 80 and 443 and restricts SSH to the administrator's IP. |
+| Database | Dedicated Neon PostgreSQL database. Both checked-in migrations applied. The API is the only service with a database connection string. |
+
+The API, worker, and proxy use `cloud-agent-production`. Only Caddy publishes ports. Runtime secret names are listed in the [deployment inventory](DEPLOYMENT_INVENTORY.md) and the app environment examples. The backend and worker use the same `WORKER_API_KEY`. Runtime files and the PEM stay outside the checkout with mode `600`.
+
+GitHub Actions currently verifies code and builds images. The EC2 container replacement and Vercel upload are manual. A gated production workflow and required-check configuration remain pending.
+
 ### Oracle Cloud Always Free
 
 Use an Always Free-eligible Ubuntu VM in the tenancy's home region with a stable public address and a hostname pointing to it. Install Docker Engine and its Compose plugin. Allow inbound TCP 80 and 443 for certificate issuance and HTTPS. Restrict SSH to the administrator's source address. The API and worker ports stay on the Docker network, and Caddy forwards only health and browser API paths.

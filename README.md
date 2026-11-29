@@ -8,6 +8,23 @@ Autonomous, full-stack cloud coding agent platform powered by Bun workspaces, Tu
 
 ## Architecture Overview
 
+The [production app](https://cloud-coding-agent-theta.vercel.app) serves the frontend from Vercel. Vercel forwards browser API requests to Caddy on EC2. Express and the worker share a private Docker network on the instance, and Express connects to Neon.
+
+```mermaid
+flowchart LR
+  Browser --> Vercel
+  Vercel -->|HTTPS API| Caddy
+  Caddy --> Express
+  Worker -->|Private Docker network| Express
+  Express --> Neon
+  Express --> GitHub
+  Worker --> GitHub
+  Worker --> E2B
+  Worker --> OpenRouter
+```
+
+See the [deployment guide](docs/DEPLOYMENT.md), [operations runbook](docs/OPERATIONS.md), and [testing guide](docs/TESTING.md).
+
 ```
 cloud-coding-agent/
 ├── apps/
@@ -83,7 +100,7 @@ Each application and package includes an `.env.example` template with placeholde
 
 ### 1. Install Dependencies
 ```sh
-bun install
+bun install --frozen-lockfile
 ```
 
 ### 2. Configure Database & Prisma

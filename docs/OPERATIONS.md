@@ -6,6 +6,10 @@ For deployments with a same-origin frontend proxy, run `node scripts/smoke-produ
 
 Monitor queue age, stuck running jobs, worker claim failures, provider rate limits and cleanup failures, database readiness and API error rates.
 
-If release health regresses, stop new worker claims, let the current run finish if possible, and restore the last known compatible API, worker and frontend releases in provider dashboards. Confirm the restored API and worker can use the current schema. Restore data only after verifying backups and obtaining approval for destructive changes.
+On EC2, inspect service status with `sudo docker ps --filter name=cloud-coding`. Use `sudo docker logs --tail 100 cloud-coding-backend`, `cloud-coding-worker`, or `cloud-coding-proxy` for the relevant container. Docker starts at boot. The containers use `unless-stopped`, and the worker has a 20-minute stop timeout to let an active job drain.
+
+If release health regresses, stop new worker claims and let the current job finish if possible. On EC2, replace the API and worker with the last verified compatible image tags and corresponding verified runtime settings. Select the last compatible production deployment in Vercel and run the public smoke checks. Confirm the restored binaries can use the current Neon schema. Restore data only after verifying backups and obtaining approval for destructive changes.
+
+The live read-only run `6adec90e-a4ec-4433-ba5c-4911d236d274` completed after GitHub sign-in, checkout, and model execution. Verification of a code edit and PR publication on a dedicated test repository, plus a rollback rehearsal, remains pending.
 
 An interrupted worker can leave a run in `RUNNING`. Before manual recovery, check the stored run, worker logs and GitHub for an existing branch or pull request. Automatic replay can repeat publishing side effects. Record any manual database repair and obtain approval before modifying production data.

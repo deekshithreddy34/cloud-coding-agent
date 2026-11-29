@@ -1,0 +1,20 @@
+{
+	default_sni {$API_HOSTNAME}
+}
+
+{$API_HOSTNAME} {
+	tls force_automate {
+		issuer acme https://acme-v02.api.letsencrypt.org/directory {
+			profile shortlived
+			disable_tlsalpn_challenge
+		}
+	}
+
+	@public path /health /ready /api/*
+	handle @public {
+		reverse_proxy backend:4000
+	}
+	handle {
+		respond 404
+	}
+}
