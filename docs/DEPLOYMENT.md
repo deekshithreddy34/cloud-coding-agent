@@ -31,7 +31,7 @@ The live release was deployed manually from revision `ef8dee00d3132402ef2eda1362
 
 The API, worker, and proxy use `cloud-agent-production`. Only Caddy publishes ports. Runtime secret names are listed in the [deployment inventory](DEPLOYMENT_INVENTORY.md) and the app environment examples. The backend and worker use the same `WORKER_API_KEY`. Runtime files and the PEM stay outside the checkout with mode `600`.
 
-GitHub Actions currently verifies code and builds images. The EC2 container replacement and Vercel upload are manual. A gated production workflow and required-check configuration remain pending.
+GitHub Actions currently verifies code and builds images. Before a manual release, run `node scripts/verify-release.mjs FULL_COMMIT_SHA` from a shell authenticated to GitHub CLI. It accepts only the current remote `main` commit with a successful push-triggered CI run and all four expected jobs. Use that exact revision for the API, worker, and frontend. Recheck immediately before the release if other changes may have reached `main`. The EC2 container replacement and Vercel upload remain manual. A protected production environment and a network path from the release runner to EC2 are still needed for unattended deployments.
 
 ### Oracle Cloud Always Free
 

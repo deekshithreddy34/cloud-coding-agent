@@ -10,6 +10,8 @@ On EC2, inspect service status with `sudo docker ps --filter name=cloud-coding`.
 
 If release health regresses, stop new worker claims and let the current job finish if possible. On EC2, replace the API and worker with the last verified compatible image tags and corresponding verified runtime settings. Select the last compatible production deployment in Vercel and run the public smoke checks. Confirm the restored binaries can use the current Neon schema. Restore data only after verifying backups and obtaining approval for destructive changes.
 
-The live read-only run `6adec90e-a4ec-4433-ba5c-4911d236d274` completed after GitHub sign-in, checkout, and model execution. Verification of a code edit and PR publication on a dedicated test repository, plus a rollback rehearsal, remains pending.
+The live read-only run `6adec90e-a4ec-4433-ba5c-4911d236d274` completed after GitHub sign-in, checkout, and model execution. The dedicated repository for testing a code edit and PR publication is `deekshithreddy34/test_repo`.
+
+A local Docker rollback rehearsal used a disposable database with both migrations applied. The known-good API returned readiness HTTP 200, a candidate with an invalid port exited with code 1, and restarting the known-good container again returned readiness HTTP 200. The rehearsal used fixture credentials and did not touch EC2, Vercel, or Neon.
 
 An interrupted worker can leave a run in `RUNNING`. Before manual recovery, check the stored run, worker logs and GitHub for an existing branch or pull request. Automatic replay can repeat publishing side effects. Record any manual database repair and obtain approval before modifying production data.
