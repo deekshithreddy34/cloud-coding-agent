@@ -1,0 +1,9 @@
+{$API_HOSTNAME} {
+	@public path /health /ready /api/*
+	handle @public {
+		reverse_proxy backend:4000
+	}
+	handle {
+		respond 404
+	}
+}

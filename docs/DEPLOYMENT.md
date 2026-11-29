@@ -17,6 +17,28 @@ docker compose -p cloud-agent-local down
 
 ## Production prerequisites
 
+### Oracle Cloud Always Free
+
+Use an Always Free-eligible Ubuntu VM in the tenancy's home region with a stable public address and a hostname pointing to it. Install Docker Engine and its Compose plugin. Allow inbound TCP 80 and 443 for certificate issuance and HTTPS. Restrict SSH to the administrator's source address. The API and worker ports stay on the Docker network, and Caddy forwards only health and browser API paths.
+
+Keep the API and worker environment files outside the checkout, readable only by the deployment administrator. Set `BACKEND_ENV_FILE` and `WORKER_ENV_FILE` to those files. Enter the rotated Neon URL only in the API environment file after confirming the database is dedicated to this deployment. Set both API origin variables to the canonical Vercel origin when Vercel proxies browser API traffic. Keep the same worker API key in both environments. Set `API_HOSTNAME` to the VM's public DNS hostname, without the scheme.
+
+From an isolated checkout of the exact CI-validated revision, set `RELEASE_SHA` to its full Git SHA and run:
+
+```sh
+docker compose -f compose.production.yaml config --quiet
+docker compose -f compose.production.yaml build backend agent
+docker compose -f compose.production.yaml run --rm --no-deps -w /app backend node node_modules/prisma/build/index.js migrate status --schema packages/db/prisma/schema.prisma
+docker compose -f compose.production.yaml run --rm --no-deps -w /app backend node node_modules/prisma/build/index.js migrate deploy --schema packages/db/prisma/schema.prisma
+docker compose -f compose.production.yaml up -d --wait --no-build
+```
+
+Review migration status and confirm the target and backups before applying migrations. Pending migrations on a fresh database are expected. Use the same Compose project name for subsequent releases so the services and TLS volumes remain stable. Keep the previous validated image tags for rollback.
+
+Configure Vercel to proxy `/api/:path*` to the VM's HTTPS origin before the SPA fallback. Build the frontend with an empty `VITE_API_ORIGIN` to use the browser's current origin. Set the GitHub App callback to the Vercel origin plus `/api/auth/github/callback`. Run the HTTPS checks in [Operations](OPERATIONS.md) after the frontend and API are live.
+
+### Original Railway topology
+
 - Railway needs an approved project, separate backend and worker services, and an isolated production PostgreSQL database. Confirm the database owner, backups and migration history before running `prisma migrate deploy`.
 - Use the repository root as the Docker context. Set `RAILWAY_DOCKERFILE_PATH` to `Dockerfile.backend` for the API and `Dockerfile.agent` for the worker. Configure `/ready` as the API health check. Start with one worker replica and no public worker domain.
 - Configure backend and worker secrets through their respective service settings. See the [deployment inventory](DEPLOYMENT_INVENTORY.md) and environment examples for names. The worker accepts a multiline PEM through `GITHUB_APP_PRIVATE_KEY` or a file mounted at `GITHUB_APP_PRIVATE_KEY_PATH`.

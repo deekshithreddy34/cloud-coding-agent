@@ -1,0 +1,47 @@
+services:
+  backend:
+    image: local/cloud-agent-backend:${RELEASE_SHA:?Set RELEASE_SHA to the validated commit}
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    env_file: ${BACKEND_ENV_FILE:?Set BACKEND_ENV_FILE to the API secret file}
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  agent:
+    image: local/cloud-agent-worker:${RELEASE_SHA:?Set RELEASE_SHA to the validated commit}
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    env_file: ${WORKER_ENV_FILE:?Set WORKER_ENV_FILE to the worker secret file}
+    environment:
+      BACKEND_ORIGIN: http://backend:4000
+    restart: unless-stopped
+    stop_grace_period: 20m
+    depends_on:
+      backend:
+        condition: service_healthy
+  proxy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    environment:
+      API_HOSTNAME: ${API_HOSTNAME:?Set API_HOSTNAME to the public API hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/oci/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  caddy-data:
+  caddy-config:
