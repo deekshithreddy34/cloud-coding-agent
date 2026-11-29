@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: local_user
+      POSTGRES_PASSWORD: local_password
+      POSTGRES_DB: cloud_agent
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U local_user -d cloud_agent"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+  migrate:
+    profiles: [migrate]
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    working_dir: /app
+    command: ["node", "node_modules/prisma/build/index.js", "migrate", "deploy", "--schema", "packages/db/prisma/schema.prisma"]
+    environment:
+      DATABASE_URL: postgresql://local_user:local_password@postgres:5432/cloud_agent
+    depends_on:
+      postgres:
+        condition: service_healthy
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    env_file: apps/backend/.env
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      DATABASE_URL: postgresql://local_user:local_password@postgres:5432/cloud_agent
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4000:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+  agent:
+    profiles: [worker]
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    env_file: apps/agent/.env
+    environment:
+      BACKEND_ORIGIN: http://backend:4000
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  postgres-data:

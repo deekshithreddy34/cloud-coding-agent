@@ -1,0 +1,15 @@
+.git
+.github
+**/node_modules
+**/.env*
+**/*.pem
+**/*.key
+**/dist
+**/.turbo
+**/.vercel
+**/*.tsbuildinfo
+**/coverage
+.reconstruction
+plans
+deployment-plans
+docs

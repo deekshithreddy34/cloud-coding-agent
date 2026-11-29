@@ -1,0 +1,11 @@
+FROM oven/bun:1.3.14 AS dependencies
+WORKDIR /app
+COPY . .
+RUN bun install --frozen-lockfile
+FROM oven/bun:1.3.14-slim
+WORKDIR /app
+COPY --from=dependencies /app /app
+ENV NODE_ENV=production
+USER bun
+WORKDIR /app/apps/agent
+CMD ["bun", "src/index.ts"]
