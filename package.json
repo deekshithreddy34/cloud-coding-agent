@@ -2,6 +2,7 @@
   "name": "cloude_agent",
   "private": true,
   "scripts": {
+    "test": "bun test apps/backend/test apps/agent/test",
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
